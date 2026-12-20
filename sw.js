@@ -1,9 +1,9 @@
 // Keeps the whole game on the phone so it works with no internet.
 // It opens from the saved copy at once and refreshes that copy in the background,
 // so a new version shows up the next time the game is opened.
-const CACHE = 'snake-halen-v2';
+const CACHE = 'snake-halen-v3';
 const FILES = [
-  './', 'style.css', 'game.js', 'audio.js', 'nokia.js', 'draw.js', 'main.js', 'manifest.webmanifest', 'phone.webp',
+  './', 'style.css', 'game.js', 'audio.js', 'nokia.js', 'draw.js', 'main.js', 'manifest.webmanifest', 'phone.webp', 'phone3210.webp',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png',
 ];
 

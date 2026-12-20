@@ -118,6 +118,10 @@ button:focus-visible { outline: 3px solid #ff8a1f; outline-offset: 2px; }
   filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55));
 }
 
+[data-frame="on"][data-phone="3210"] .phone { background-image: url("phone3210.webp"); }
+[data-phone="3310"] .phone > [data-phone="3210"],
+[data-phone="3210"] .phone > [data-phone="3310"] { display: none; }
+
 [data-frame="on"] .screen { position: absolute; }
 
 /* In the neon look the glass itself turns dark. */
@@ -131,6 +135,14 @@ button:focus-visible { outline: 3px solid #ff8a1f; outline-offset: 2px; }
   height: 21%;
   border-radius: 4% / 5%;
   background: linear-gradient(160deg, #2a2420, #14110f 35%);
+}
+
+[data-look="neon"][data-frame="on"][data-phone="3210"] .glass {
+  left: 16.2%;
+  top: 23.4%;
+  width: 69.2%;
+  height: 19.5%;
+  border-radius: 5% / 6%;
 }
 
 .phone > button {

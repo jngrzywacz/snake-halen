@@ -1,4 +1,5 @@
-// Pixel data for the old look, matched to close-up photos of Snake II on a Nokia 3310.
+// Pixel data for the old looks, matched to close-up photos of Snake II on a Nokia 3310
+// and of the first Snake, which the 3210 had (food only: its snake is plain 3x3 blocks).
 // Each snake cell is 4x4 pixels; the body runs through the two middle columns
 // (or the two top rows). '#' is a lit pixel.
 
@@ -38,6 +39,7 @@ const SPRITES = {
     left: ['##..', '####', '....', '....'],
   },
   food: ['....', '.#..', '#.#.', '.#..'],
+  firstFood: ['.#.', '#.#', '.#.'],
   guitar: ['##.#..##', '#.######', '####....', '##.#....'],
 };
 

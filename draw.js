@@ -2,7 +2,7 @@
 // "nokia" is drawn at that tiny size and scaled up, "neon" is drawn sharp on top of it.
 
 const CELL = 4;
-const HUD = 8; // rows above the board frame
+const HUD = 8; // rows above the board frame; the first Snake had none
 
 const LCD_INK = [27, 31, 14];
 const NEON = {
@@ -174,9 +174,9 @@ const Draw = {
     this.calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   },
 
-  // The phone has the original 20 x 9 board; full screen gets as many cells as fit.
-  boardFor(frame, w, h) {
-    if (frame) return { cols: 20, rows: 9 };
+  // Both phones have their original board; full screen gets as many cells as fit.
+  boardFor({ frame, first }, w, h) {
+    if (frame) return { cols: 20, rows: first ? 11 : 9 };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(v)));
     if (w > h) {
       const px = h / 68;
@@ -186,11 +186,14 @@ const Draw = {
     return { cols: 17, rows: clamp((h / px - 12) / CELL, 13, 28) };
   },
 
-  resize(look, frame, board, w, h) {
+  // `first` is the Snake of the 3210: bigger board, thin frame, no score line.
+  resize({ look, frame, first }, board, w, h) {
     this.look = look;
     this.frame = frame;
+    this.first = first;
+    this.hud = first ? 0 : HUD;
     this.W = board.cols * CELL + 4;
-    this.H = board.rows * CELL + 12;
+    this.H = board.rows * CELL + 4 + this.hud;
     const ratio = window.devicePixelRatio || 1;
     const fx = (w * ratio) / this.W;
     const fy = (h * ratio) / this.H;
@@ -481,21 +484,21 @@ const Draw = {
 
   drawGame(state) {
     const { game, screen } = state;
-    const { W, H } = this;
+    const { W, H, hud } = this;
     const solo = game.soloLeft > 0;
     const t = this.soloTime(game);
 
-    this.drawHud(game, state);
+    if (!this.first) this.drawHud(game, state);
     this.drawFrame(game.walls);
 
     const g = this.g;
     g.save();
     g.beginPath();
-    g.rect(1, HUD + 1, W - 3, H - HUD - 2);
+    g.rect(1, hud + 1, W - 3, H - hud - 2);
     g.clip();
     if (!this.nokia) this.drawFloor(game);
     if (solo) {
-      const size = Math.min(W - 4, H - HUD - 2);
+      const size = Math.min(W - 4, H - hud - 2);
       if (!this.nokia) this.drawBeams(t);
       this.rocker(Math.round((W - size) / 2), H - 1 - size, size, t, true, this.nokia ? 0.4 : 0.3);
       this.drawNotes(t);
@@ -503,13 +506,14 @@ const Draw = {
     if (game.food) this.drawFood(game.food, state.t);
     if (game.guitar) this.drawBonus(game.guitar, state.t);
     const hide = screen === 'dying' && Math.floor(state.dyingFor / 150) % 2;
-    if (!hide) (this.nokia ? this.snakeNokia : this.snakeNeon).call(this, game, t, screen);
+    const snake = this.first ? this.snakeFirst : this.nokia ? this.snakeNokia : this.snakeNeon;
+    if (!hide) snake.call(this, game, t, screen);
     g.restore();
 
     if (screen === 'ready') {
       const n = String(Math.ceil(state.readyLeft / 450));
       const x = Math.round(W / 2);
-      const y = Math.round((H + HUD) / 2) - 8;
+      const y = Math.round((H + hud) / 2) - 8;
       this.rect(x - 8, y - 4, 16, 23, 'clear', NEON.back);
       this.text(n, x, y, { k: 3, align: 'center', color: NEON.lime });
     }
@@ -536,15 +540,16 @@ const Draw = {
 
   // A frame means walls. Without walls the original showed only the line under the score.
   drawFrame(walls) {
-    const { W, H } = this;
+    const { W, H, hud } = this;
+    if (this.first) return this.drawFirstFrame(walls);
     const right = W - 2;
     const draw = (x, y, w, h) => this.rect(x, y, w, h, 'ink', walls ? NEON.orange : NEON.quiet);
     if (this.nokia) draw(0, 6, right + 1, 1);
     if (walls) {
-      draw(0, HUD, right + 1, 1);
+      draw(0, hud, right + 1, 1);
       draw(0, H - 1, right + 1, 1);
-      draw(0, HUD, 1, H - HUD);
-      draw(right, HUD, 1, H - HUD);
+      draw(0, hud, 1, H - hud);
+      draw(right, hud, 1, H - hud);
     } else if (!this.nokia) {
       for (let x = 0; x <= right; x += 3) {
         draw(x, HUD, 1, 1);
@@ -557,9 +562,17 @@ const Draw = {
     }
   },
 
+  // One thin box around everything. Open edges did not exist back then: ours are dotted.
+  drawFirstFrame(walls) {
+    const [right, bottom] = [this.W - 2, this.H - 2];
+    const gap = walls ? 1 : 3;
+    for (let x = 0; x <= right; x += gap) [0, bottom].forEach((y) => this.rect(x, y, 1, 1));
+    for (let y = 0; y <= bottom; y += gap) [0, right].forEach((x) => this.rect(x, y, 1, 1));
+  },
+
   // Top left pixel of a cell. Neon centres its shapes, so it starts one pixel earlier.
   cellX(c) { return (this.nokia ? 2 : 1.5) + c * CELL; },
-  cellY(c) { return (this.nokia ? HUD + 3 : HUD + 2) + c * CELL; },
+  cellY(c) { return (this.first ? 2 : this.nokia ? HUD + 3 : HUD + 2) + c * CELL; },
 
   sprite(rows, x, y) {
     rows.forEach((row, j) => {
@@ -570,7 +583,7 @@ const Draw = {
   drawFood(f, t) {
     const x = this.cellX(f.x);
     const y = this.cellY(f.y);
-    if (this.nokia) return this.sprite(SPRITES.food, x, y);
+    if (this.nokia) return this.sprite(this.first ? SPRITES.firstFood : SPRITES.food, x, y);
     const g = this.g;
     const r = 1.25 + 0.12 * Math.sin(t * 5);
     g.fillStyle = 'rgba(255,138,31,0.22)';
@@ -606,6 +619,22 @@ const Draw = {
     g.restore();
   },
 
+  // Plain blocks joined into one solid line; the head looks like the rest.
+  snakeFirst(game, t) {
+    const join = { right: [3, 0, 1, 3], left: [-1, 0, 1, 3], down: [0, 3, 3, 1], up: [0, -1, 3, 1] };
+    game.snake.forEach((c, i) => {
+      const x = this.cellX(c.x);
+      const y = this.cellY(c.y);
+      this.rect(x, y, 3, 3);
+      [game.snake[i - 1], game.snake[i + 1]].forEach((next) => {
+        if (!next) return;
+        const [dx, dy, w, h] = join[stepDir(c, next)];
+        this.rect(x + dx, y + dy, w, h);
+      });
+    });
+    if (game.soloLeft > 0) this.wildHair(game, t);
+  },
+
   snakeNokia(game, t) {
     const s = game.snake;
     const X = (c) => this.cellX(c.x);
@@ -635,16 +664,20 @@ const Draw = {
     const ny = (h.y + d.y + game.rows) % game.rows;
     const hungry = f && f.x === nx && f.y === ny;
     this.sprite((hungry ? SPRITES.headOpen : SPRITES.head)[game.dir], X(h), Y(h) - 1);
-    if (game.soloLeft > 0) {
-      // Wild hair: loose pixels thrown backwards, swapping on every beat.
-      const flip = Math.floor(t * 4) % 2;
-      [[-1, -2], [0, -3], [-2, -3], [-3, -2], [-1, 3], [0, 4], [-2, 4], [-3, 3], [1, -3], [1, 4]].forEach(([back, side], i) => {
-        if ((i + flip) % 3 === 0) return;
-        const x = d.x ? 1 + back * d.x : side;
-        const y = d.x ? side : 1 + back * d.y;
-        this.rect(X(h) + x, Y(h) + y, 1, 1);
-      });
-    }
+    if (game.soloLeft > 0) this.wildHair(game, t);
+  },
+
+  // Loose pixels thrown backwards, swapping on every beat.
+  wildHair(game, t) {
+    const d = DIRS[game.dir];
+    const [h] = game.snake;
+    const flip = Math.floor(t * 4) % 2;
+    [[-1, -2], [0, -3], [-2, -3], [-3, -2], [-1, 3], [0, 4], [-2, 4], [-3, 3], [1, -3], [1, 4]].forEach(([back, side], i) => {
+      if ((i + flip) % 3 === 0) return;
+      const x = d.x ? 1 + back * d.x : side;
+      const y = d.x ? side : 1 + back * d.y;
+      this.rect(this.cellX(h.x) + x, this.cellY(h.y) + y, 1, 1);
+    });
   },
 
   snakeNeon(game, t, screen) {
@@ -773,7 +806,7 @@ const Draw = {
   drawNotes(t) {
     if (this.calm.matches) return;
     const { W, H } = this;
-    const tall = H - HUD - 8;
+    const tall = H - this.hud - 8;
     for (let i = 0; i < 5; i++) {
       const p = (t * 0.45 + i * 0.2) % 1;
       const x = Math.round(W * (0.08 + 0.21 * i) + Math.sin(t * 3 + i) * 2);

@@ -21,7 +21,7 @@ const Store = {
 };
 
 const options = Store.read('snake-halen-options', {
-  level: 5, walls: true, look: 'nokia', frame: true, sound: true, vibrate: true,
+  level: 5, walls: true, look: 'nokia', frame: true, phone: '3310', sound: true, vibrate: true,
 });
 const scores = Store.read('snake-halen-scores', {});
 
@@ -33,8 +33,11 @@ const state = {
 
 let installPrompt = null;
 
-// Walls on/off and phone/full screen are different challenges, so each keeps its own best.
-const scoreKey = () => `${options.frame ? 'phone' : 'full'}-${options.walls ? 'walls' : 'open'}`;
+// The old look on the 3210 is the first Snake; everything else is Snake II or neon.
+const layout = () => ({ ...options, first: options.frame && options.look === 'nokia' && options.phone === '3210' });
+
+// Walls on/off and every board size are different challenges, so each keeps its own best.
+const scoreKey = () => `${layout().first ? 'first' : options.frame ? 'phone' : 'full'}-${options.walls ? 'walls' : 'open'}`;
 
 function buzz(pattern) {
   if (canVibrate && options.vibrate) navigator.vibrate(pattern);
@@ -56,6 +59,14 @@ function setOption(name, value) {
   buildItems();
 }
 
+// 3310, 3210, no phone.
+function changePhone(d) {
+  const all = [...Object.keys(PHONES).reverse(), 'Off'];
+  const next = all[(all.indexOf(options.frame ? options.phone : 'Off') + d + all.length) % all.length];
+  if (next !== 'Off') options.phone = next;
+  setOption('frame', next !== 'Off');
+}
+
 const toggle = (name) => () => setOption(name, !options[name]);
 
 function buildItems() {
@@ -65,7 +76,7 @@ function buildItems() {
       { label: 'Level', value: String(options.level), change: (d) => setOption('level', ((options.level - 1 + d + 9) % 9) + 1) },
       { label: 'Walls', value: onOff(options.walls), change: toggle('walls') },
       { label: 'Look', value: options.look === 'nokia' ? 'Nokia' : 'Neon', change: () => setOption('look', options.look === 'nokia' ? 'neon' : 'nokia') },
-      { label: 'Phone', value: onOff(options.frame), change: toggle('frame') },
+      { label: 'Phone', value: options.frame ? options.phone : 'Off', change: changePhone },
       { label: 'Sound', value: onOff(options.sound), change: toggle('sound') },
     ];
     if (canVibrate) state.items.push({ label: 'Vibration', value: onOff(options.vibrate), change: toggle('vibrate') });
@@ -115,9 +126,9 @@ async function install() {
   say(state.message);
 }
 
-// The licence of the phone photo asks for this credit.
+// The licence of the 3310 photo asks for this credit.
 function about() {
-  state.message = 'Photo: smial, Free Art License, changed';
+  state.message = '3310 photo: smial, Free Art License, changed. 3210: M. Brandtner';
   show('help');
   say(state.message);
 }
@@ -137,7 +148,7 @@ function startGame() {
   state.game = new SnakeGame({ ...board, level: options.level, walls: options.walls });
   state.best = scores[scoreKey()] || 0;
   state.isBest = false;
-  Draw.resize(options.look, options.frame, board, ...space());
+  Draw.resize(layout(), board, ...space());
   show('play');
   say('Go!');
 }
@@ -253,30 +264,50 @@ window.addEventListener('keydown', (e) => {
   if (!e.repeat || (name !== 'ok' && name !== 'back')) act(name);
 });
 
-// Keys of the photographed phone: action, name, centre and half size in photo pixels, tilt.
-const PHONE_KEYS = [
-  ['ok', 'Select or pause', 477, 1170, 180, 48, 0], ['back', 'C, back or pause', 246, 1252, 88, 62, 38],
-  ['up', 'Menu up', 732, 1228, 78, 58, -32], ['down', 'Menu down', 606, 1322, 70, 60, -20],
-  ['key', '1', 212, 1458, 88, 48, 20], ['up', '2, up', 477, 1495, 94, 50, 0], ['key', '3', 745, 1458, 88, 48, -20],
-  ['left', '4, left', 222, 1609, 88, 48, 20], ['ok', '5, select', 477, 1647, 94, 50, 0], ['right', '6, right', 733, 1610, 88, 48, -20],
-  ['key', '7', 231, 1761, 88, 48, 20], ['down', '8, down', 477, 1799, 94, 50, 0], ['key', '9', 723, 1762, 88, 48, -20],
-  ['key', '*', 242, 1914, 88, 48, 20], ['key', '0', 477, 1950, 94, 50, 0], ['key', '#', 712, 1912, 88, 48, -20],
-];
+// The two photographed phones, all in photo pixels: the display, the part that must stay
+// visible upright (`fit`) and sideways (`side`) as width, height and centre, and the keys:
+// action, name, centre, half size, tilt and half height of the touch area, which is
+// taller than the printed key, so thumbs rarely miss.
+const PHONES = {
+  3310: {
+    w: 948, h: 2160, lcd: [184, 596, 584, 406], fit: [880, 1660, 474, 1225], side: [690, 520, 476, 799], pad: 14,
+    keys: [
+      ['ok', 'Select or pause', 477, 1170, 180, 48, 0, 58], ['back', 'C, back or pause', 246, 1252, 88, 62, 38, 62],
+      ['up', 'Menu up', 732, 1228, 78, 58, -32, 58], ['down', 'Menu down', 606, 1322, 70, 60, -20, 60],
+      ['key', '1', 212, 1458, 88, 48, 20, 74], ['up', '2, up', 477, 1495, 94, 50, 0, 74], ['key', '3', 745, 1458, 88, 48, -20, 74],
+      ['left', '4, left', 222, 1609, 88, 48, 20, 74], ['ok', '5, select', 477, 1647, 94, 50, 0, 74], ['right', '6, right', 733, 1610, 88, 48, -20, 74],
+      ['key', '7', 231, 1761, 88, 48, 20, 74], ['down', '8, down', 477, 1799, 94, 50, 0, 74], ['key', '9', 723, 1762, 88, 48, -20, 74],
+      ['key', '*', 242, 1914, 88, 48, 20, 74], ['key', '0', 477, 1950, 94, 50, 0, 74], ['key', '#', 712, 1912, 88, 48, -20, 74],
+    ],
+  },
+  3210: {
+    w: 1230, h: 3024, lcd: [262, 740, 744, 516], fit: [1180, 2240, 615, 1645], side: [990, 740, 626, 1000], pad: 20,
+    keys: [
+      ['ok', 'Select or pause', 620, 1538, 190, 80, 0, 92], ['back', 'C, back or pause', 260, 1562, 116, 78, 35, 100],
+      ['up', 'Menu up', 990, 1548, 92, 76, -45, 80], ['down', 'Menu down', 868, 1708, 92, 76, -45, 80],
+      ['key', '1', 294, 1953, 130, 76, 4, 110], ['up', '2, up', 615, 1972, 138, 76, 0, 110], ['key', '3', 936, 1953, 130, 76, -4, 110],
+      ['left', '4, left', 294, 2178, 130, 76, 4, 110], ['ok', '5, select', 615, 2197, 138, 76, 0, 110], ['right', '6, right', 936, 2176, 130, 76, -4, 110],
+      ['key', '7', 294, 2402, 130, 76, 4, 110], ['down', '8, down', 615, 2420, 138, 76, 0, 110], ['key', '9', 936, 2400, 130, 76, -4, 110],
+      ['key', '*', 292, 2624, 130, 76, 4, 110], ['key', '0', 615, 2642, 138, 76, 0, 110], ['key', '#', 934, 2624, 130, 76, -4, 110],
+    ],
+  },
+};
 
 const pct = (v, of) => (v / of) * 100 + '%';
-PHONE_KEYS.forEach(([name, label, x, y, rx, ry, tilt]) => {
-  const key = document.createElement('button');
-  key.type = 'button';
-  key.dataset.act = name;
-  key.setAttribute('aria-label', label);
-  if (name === 'key') key.tabIndex = -1;
-  // The touch area is taller than the printed key, so thumbs rarely miss.
-  const half = Math.max(ry, y > 1400 ? 74 : 58);
-  Object.assign(key.style, { left: pct(x - rx - 14, 948), top: pct(y - half, 2160), width: pct(rx * 2 + 28, 948), height: pct(half * 2, 2160) });
-  const shade = document.createElement('i');
-  Object.assign(shade.style, { height: pct(ry, half), transform: `rotate(${tilt}deg)` });
-  key.append(shade);
-  $('.phone').append(key);
+Object.entries(PHONES).forEach(([model, { w, h, pad, keys }]) => {
+  keys.forEach(([name, label, x, y, rx, ry, tilt, half]) => {
+    const key = document.createElement('button');
+    key.type = 'button';
+    key.dataset.act = name;
+    key.dataset.phone = model;
+    key.setAttribute('aria-label', label);
+    if (name === 'key') key.tabIndex = -1;
+    Object.assign(key.style, { left: pct(x - rx - pad, w), top: pct(y - half, h), width: pct((rx + pad) * 2, w), height: pct(half * 2, h) });
+    const shade = document.createElement('i');
+    Object.assign(shade.style, { height: pct(ry, half), transform: `rotate(${tilt}deg)` });
+    key.append(shade);
+    $('.phone').append(key);
+  });
 });
 
 document.querySelectorAll('button').forEach((button) => {
@@ -339,9 +370,6 @@ document.addEventListener('visibilitychange', () => {
 
 // --- Layout ------------------------------------------------------------------------------
 
-// The display inside the photo, in photo pixels.
-const LCD = { x: 184, y: 596, w: 584, h: 406 };
-
 // Places the photo so that display and keys are as big as the screen allows;
 // the empty top and bottom of the phone may run off the edge.
 function placePhone() {
@@ -354,22 +382,19 @@ function placePhone() {
     phone.cssText = screen.cssText = '';
     return;
   }
-  let scale;
-  let x;
-  let y;
-  if (side) {
-    scale = Math.min((w - 236) / 690, h / 520);
-    x = (w - 236) / 2 - 476 * scale;
-    y = h / 2 - 799 * scale;
-  } else {
-    scale = Math.min(w / 880, h / 1660);
+  const model = PHONES[options.phone];
+  const free = side ? w - 236 : w; // the arrows need the rest
+  const [needW, needH, midX, midY] = side ? model.side : model.fit;
+  const scale = Math.min(free / needW, h / needH);
+  let middle = midY;
+  if (!side) {
     const half = h / 2 / scale;
-    const middle = half * 2 >= 2160 ? 1080 : Math.max(half, Math.min(2160 - half, 1225));
-    x = w / 2 - 474 * scale;
-    y = h / 2 - middle * scale;
+    middle = half * 2 >= model.h ? model.h / 2 : Math.max(half, Math.min(model.h - half, midY));
   }
-  Object.assign(phone, { left: x + 'px', top: y + 'px', width: 948 * scale + 'px', height: 2160 * scale + 'px' });
-  Object.assign(screen, { left: LCD.x * scale + 'px', top: LCD.y * scale + 'px', width: LCD.w * scale + 'px', height: LCD.h * scale + 'px' });
+  const box = (x, y, bw, bh) => ({ left: x + 'px', top: y + 'px', width: bw * scale + 'px', height: bh * scale + 'px' });
+  const [lx, ly, lw, lh] = model.lcd;
+  Object.assign(phone, box(free / 2 - midX * scale, h / 2 - middle * scale, model.w, model.h));
+  Object.assign(screen, box(lx * scale, ly * scale, lw, lh));
 }
 
 function space() {
@@ -377,15 +402,16 @@ function space() {
   return [box.width, box.height];
 }
 
-const measure = () => Draw.boardFor(options.frame, ...space());
+const measure = () => Draw.boardFor(layout(), ...space());
 
 function applyLook() {
   document.body.dataset.look = options.look;
   document.body.dataset.frame = options.frame ? 'on' : 'off';
+  document.body.dataset.phone = options.phone;
   placePhone();
   // A running game keeps its board when the phone is turned; only the scale changes.
   const { game } = state;
-  Draw.resize(options.look, options.frame, game ? { cols: game.cols, rows: game.rows } : measure(), ...space());
+  Draw.resize(layout(), game ? { cols: game.cols, rows: game.rows } : measure(), ...space());
   Draw.render(state);
 }
 
