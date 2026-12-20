@@ -1,0 +1,177 @@
+:root {
+  --lcd: radial-gradient(circle at 50% 40%, #82ad69, #6c9457);
+  --back: #6c9457;
+  --table: radial-gradient(circle at 50% 35%, #4a4038, #1c1815 75%);
+  --arrow: rgba(27, 31, 14, 0.12);
+  --arrow-text: #1b1f0e;
+  --arrow-line: rgba(27, 31, 14, 0.55);
+}
+
+body[data-look="neon"] {
+  --lcd: #14110f;
+  --back: #14110f;
+  --arrow: #2b2520;
+  --arrow-text: #c6ff3d;
+  --arrow-line: transparent;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--back);
+}
+
+body {
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+button {
+  font: inherit;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+button:focus-visible { outline: 3px solid #ff8a1f; outline-offset: 2px; }
+
+.device {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.screen { position: relative; }
+
+.screen canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* LCD pixels float a hair above the glass and throw a soft shadow on it. */
+[data-look="nokia"] canvas { filter: drop-shadow(0.8px 1.2px 0.7px rgba(20, 40, 0, 0.35)); }
+
+/* --- Full screen, no phone around it --- */
+
+[data-frame="off"] .device {
+  background: var(--lcd);
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+
+[data-frame="off"] .phone { flex: 1; min-height: 0; min-width: 0; display: flex; }
+[data-frame="off"] .screen { flex: 1; }
+[data-frame="off"] .phone > button,
+[data-frame="off"] .glass,
+[data-frame="on"][data-side="off"] .arrows { display: none; }
+
+.arrows {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin: 10px auto 0;
+}
+
+.arrows button {
+  height: clamp(48px, 8.5dvh, 68px);
+  border-radius: 14px;
+  border: 2px solid var(--arrow-line);
+  background: var(--arrow);
+  color: var(--arrow-text);
+  font-size: 22px;
+}
+
+.arrows .small { font-size: 14px; font-weight: 700; }
+.arrows .down { filter: brightness(1.6); }
+[data-look="nokia"][data-frame="off"] .arrows .down { filter: none; background: var(--arrow-line); }
+
+/* --- The phone: a real photograph with the game drawn on its display --- */
+
+[data-frame="on"] .device { background: var(--table); }
+
+[data-frame="on"] .phone {
+  position: absolute;
+  background: url("phone.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55));
+}
+
+[data-frame="on"] .screen { position: absolute; }
+
+/* In the neon look the glass itself turns dark. */
+.glass { display: none; }
+[data-look="neon"][data-frame="on"] .glass {
+  display: block;
+  position: absolute;
+  left: 16.2%;
+  top: 26.5%;
+  width: 68.4%;
+  height: 21%;
+  border-radius: 4% / 5%;
+  background: linear-gradient(160deg, #2a2420, #14110f 35%);
+}
+
+.phone > button {
+  position: absolute;
+  background: none;
+  border-radius: 40%;
+}
+
+/* A pressed key sinks into shadow. */
+.phone > button i {
+  position: absolute;
+  inset: 0 5%;
+  margin: auto 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(8, 10, 20, 0.5) 70%, transparent);
+  opacity: 0;
+}
+
+.phone > button.down i { opacity: 1; }
+
+/* --- Phone held sideways: display left, arrows right --- */
+
+[data-side="on"] .arrows {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right));
+  top: 50%;
+  width: 220px;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+[data-side="on"] .arrows button { height: 62px; border: 0; background: rgba(20, 17, 15, 0.82); color: #fff3dc; }
+
+@media (orientation: landscape) and (max-height: 540px) {
+  [data-frame="off"] .device { flex-direction: row; align-items: center; gap: 14px; }
+  [data-frame="off"] .phone { height: 100%; }
+  [data-frame="off"] .arrows { width: 220px; flex: none; margin: 0; }
+  [data-frame="off"] .arrows button { height: 62px; }
+}
+
+/* On a computer the arrow keys do the job. */
+@media (hover: hover) and (pointer: fine) {
+  .arrows { display: none !important; }
+}

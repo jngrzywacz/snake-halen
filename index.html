@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snake Halen</title>
+<meta name="description" content="Classic phone snake. Eat the guitar and the snake plays a solo.">
+<meta name="theme-color" content="#14110f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snake Halen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-look="nokia" data-frame="on">
+<main class="device">
+  <div class="phone">
+    <div class="glass"></div>
+    <div class="screen"><canvas id="canvas" role="img" aria-label="Snake Halen game screen"></canvas></div>
+  </div>
+
+  <div class="arrows">
+    <button type="button" data-act="back" class="small" aria-label="Back or pause">BACK</button>
+    <button type="button" data-act="up" aria-label="Up">&#9650;&#xFE0E;</button>
+    <button type="button" data-act="ok" class="small" aria-label="OK or pause" id="okLabel">OK</button>
+    <button type="button" data-act="left" aria-label="Left">&#9664;&#xFE0E;</button>
+    <button type="button" data-act="down" aria-label="Down">&#9660;&#xFE0E;</button>
+    <button type="button" data-act="right" aria-label="Right">&#9654;&#xFE0E;</button>
+  </div>
+</main>
+<p id="status" class="hidden" role="status"></p>
+
+<script src="game.js"></script>
+<script src="audio.js"></script>
+<script src="nokia.js"></script>
+<script src="draw.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
